@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lab · Paul Balaji</title>
+    <meta
+      name="description"
+      content="Play with flow fields, moiré patterns and harmonographs. Change the maths, drag the canvas and take a print home."
+    />
+    <meta property="og:title" content="Lab · Paul Balaji" />
+    <link rel="canonical" href="https://lab.pbio.xyz/" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/lab.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1><img src="/mark.svg" width="34" height="34" alt="" />Lab</h1>
+      <nav aria-label="Experiments">
+        <a href="#flow" aria-current="page"><small>01</small>Flow field</a
+        ><a href="#moire"><small>02</small>Moiré</a
+        ><a href="#harmonograph"><small>03</small>Harmonograph</a>
+      </nav>
+      <a href="https://code.pbio.xyz/">Paul Balaji / Code ↗</a>
+    </header>
+    <main>
+      <div class="stage">
+        <canvas
+          tabindex="0"
+          aria-label="Interactive drawing. Drag or use arrow keys to change the centre."
+        ></canvas>
+        <div class="overlay"><span id="seed"></span><span id="status"></span></div>
+        <div class="dock">
+          <button id="play">Pause</button>
+          <button id="shuffle">Shuffle</button>
+          <button id="save">Save PNG ↓</button>
+        </div>
+      </div>
+      <section>
+        <div class="desc">
+          <h2 id="title"></h2>
+          <p id="about"></p>
+        </div>
+        <div class="settings">
+          <div id="sliders"></div>
+          <div class="colors">
+            <h3>Palette</h3>
+            <div id="palette"></div>
+          </div>
+          <div class="links">
+            <button id="reset">Reset ↺</button><button id="share">Copy settings link</button>
+          </div>
+          <span id="notice" role="status"></span>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>Drag the canvas or use the arrow keys.</span
+      ><a href="https://github.com/paulbalaji/lab.pbio.xyz">Source ↗</a>
+    </footer>
+  </body>
+</html>
