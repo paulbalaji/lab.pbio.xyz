@@ -136,7 +136,7 @@ function resize() {
 function redraw() {
   time = 0;
   $("seed").textContent = "SEED " + String(seed).padStart(4, "0");
-  if (!width) return;
+  if (!width || !height) return;
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
   if (mode === "flow") {
@@ -241,7 +241,7 @@ function harmonograph() {
 }
 function tick(now) {
   if (!playing) return;
-  if (now - lastFrame >= 32) {
+  if (width && height && now - lastFrame >= 32) {
     const speed = params[2] * 0.024;
     time += Math.min(60, now - lastFrame) * 0.001 * speed;
     if (mode === "flow") {
