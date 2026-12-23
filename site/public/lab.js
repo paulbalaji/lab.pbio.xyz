@@ -1,3 +1,4 @@
+import { copyLink } from "./share.js";
 const $ = (id) => document.getElementById(id);
 const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d", { alpha: false });
@@ -35,7 +36,7 @@ const palettes = [
   ["Ice", "#6c74bb", "#acc0ed", "#ffffff"],
 ];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-let playing = !reduced.matches,
+let playing = false,
   mode,
   params,
   tone,
@@ -48,24 +49,27 @@ let playing = !reduced.matches,
   particles = [],
   frame,
   lastFrame = 0,
-  toast;
+  pending;
 const bg = "#09090c";
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 const rgb = (i) => palettes[tone][i + 1];
 function getNumber(query, name, fallback, min, max) {
-  const value = Number(query.get(name));
-  return query.has(name) && Number.isFinite(value) ? clamp(Math.round(value), min, max) : fallback;
+  const raw = query.get(name);
+  if (!/^\d{1,6}(?:\.\d{1,6})?$/.test(raw)) return fallback;
+  const value = Number(raw);
+  return value >= min && value <= max ? value : fallback;
 }
 function setup() {
-  const [key, settings] = location.hash.slice(1).split("?");
+  playing = false;
+  const [key, settings] = (location.hash.length <= 256 ? location.hash.slice(1) : "").split("?");
   mode = Object.hasOwn(modes, key) ? key : "flow";
   const spec = modes[mode];
   const query = new URLSearchParams(settings);
-  seed = getNumber(query, "seed", 314, 1, 9999);
-  tone = getNumber(query, "palette", spec.palette, 0, 3);
+  seed = Math.round(getNumber(query, "seed", 314, 1, 9999));
+  tone = Math.round(getNumber(query, "palette", spec.palette, 0, 3));
   x = getNumber(query, "x", 50, 0, 100) / 100;
   y = getNumber(query, "y", 50, 0, 100) / 100;
-  params = spec.defaults.map((def, i) => getNumber(query, "p" + i, def, 1, 100));
+  params = spec.defaults.map((def, i) => Math.round(getNumber(query, "p" + i, def, 1, 100)));
   document.title = spec.title + " · Lab";
   document.querySelectorAll("nav a").forEach((a) => {
     if (a.hash === "#" + mode) a.setAttribute("aria-current", "page");
@@ -104,7 +108,7 @@ function setup() {
   paintPalette();
   showCentre();
   updatePlay();
-  redraw();
+  redraw(getNumber(query, "t", 0, 0, 86400));
 }
 function paintPalette() {
   Array.from($("palette").children).forEach((b, i) =>
@@ -130,12 +134,14 @@ palettes.forEach(([label, ...colors], i) => {
 function resize() {
   const { width: w, height: h } = canvas.getBoundingClientRect();
   const ratio = Math.min(2, devicePixelRatio, 2000 / Math.max(w, h));
+  if (width === Math.round(w * ratio) && height === Math.round(h * ratio)) return;
   width = canvas.width = Math.round(w * ratio);
   height = canvas.height = Math.round(h * ratio);
-  redraw();
+  redraw(time);
 }
-function redraw() {
-  time = 0;
+function redraw(at = 0) {
+  cancelAnimationFrame(pending);
+  time = at;
   $("seed").textContent = "SEED " + String(seed).padStart(4, "0");
   if (!width || !height) return;
   ctx.fillStyle = bg;
@@ -151,7 +157,9 @@ function redraw() {
   } else modes[mode].draw();
 }
 function change() {
-  if (!playing || mode !== "flow") redraw();
+  if (playing) return;
+  cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(() => redraw(time));
 }
 function flow() {
   const scale = Math.min(width, height);
@@ -260,7 +268,10 @@ function updatePlay() {
   $("status").textContent = playing ? "LIVE" : "PAUSED";
   $("status").classList.toggle("paused", !playing);
   $("play").textContent = playing ? "Ⅱ  Pause" : "▶  Play";
-  if (playing) frame = requestAnimationFrame(tick);
+  if (playing) {
+    lastFrame = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
 }
 $("play").onclick = () => {
   playing = !playing;
@@ -280,23 +291,18 @@ $("reset").onclick = () => {
   history.replaceState(null, "", "#" + mode);
   setup();
 };
-$("share").onclick = async () => {
+$("share").onclick = () => {
+  playing = false;
+  updatePlay();
   const query = new URLSearchParams({
+    t: time.toFixed(6),
     seed,
     palette: tone,
-    x: Math.round(x * 100),
-    y: Math.round(y * 100),
+    x: (x * 100).toFixed(4),
+    y: (y * 100).toFixed(4),
   });
   params.forEach((p, i) => query.set("p" + i, p));
-  history.replaceState(null, "", "#" + mode + "?" + query);
-  try {
-    await navigator.clipboard.writeText(location.href);
-    $("notice").textContent = "Link copied";
-  } catch {
-    $("notice").textContent = "Copy the URL from your browser";
-  }
-  clearTimeout(toast);
-  toast = setTimeout(() => ($("notice").textContent = ""), 3000);
+  copyLink(mode + "?" + query);
 };
 function showCentre() {
   $("coords").textContent = `X ${Math.round(x * 100)}%   Y ${Math.round(y * 100)}%`;
@@ -309,6 +315,7 @@ function drag(e) {
   change();
 }
 canvas.onpointerdown = (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
   drag(e);
 };
@@ -316,6 +323,11 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e);
 };
 canvas.onkeydown = (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (!e.repeat) $("play").click();
+    return;
+  }
   if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) return;
   e.preventDefault();
   x = clamp(x + 0.04 * ((e.key === "ArrowRight") - (e.key === "ArrowLeft")), 0, 1);
@@ -329,6 +341,12 @@ reduced.onchange = (e) => {
     updatePlay();
   }
 };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    playing = false;
+    updatePlay();
+  }
+});
 window.addEventListener("hashchange", setup);
 setup();
 new ResizeObserver(resize).observe(canvas);

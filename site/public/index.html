@@ -22,7 +22,7 @@
     <meta property="og:image:alt" content="Lab by Paul Balaji with a purple harmonograph drawing" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://lab.pbio.xyz/" />
-    <link rel="icon" href="/mark.svg" />
+    <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/lab.js"></script>
   </head>
@@ -67,13 +67,22 @@
           <div class="links">
             <button id="reset">Reset ↺</button><button id="share">Copy settings link</button>
           </div>
-          <span id="notice" role="status"></span>
         </div>
       </section>
     </main>
     <footer>
-      <span>Drag the canvas or use the arrow keys.</span
-      ><a href="https://github.com/paulbalaji/lab.pbio.xyz">Source ↗</a>
+      <span>Drag the canvas or use the arrow keys.</span>
+      <div class="related" role="navigation" aria-label="Related experiments">
+        <a href="https://6f-shm.pbio.xyz/">Simple harmonic motion ↗</a>
+        <a href="https://hopfield.pbio.xyz/">Hopfield ↗</a>
+      </div>
+      <a href="https://github.com/paulbalaji/lab.pbio.xyz">Source ↗</a>
     </footer>
+    <span id="shared" role="status"></span>
+    <dialog id="copy-dialog" aria-labelledby="copy-title">
+      <h2 id="copy-title">Copy settings link</h2>
+      <input type="text" readonly aria-label="Settings link" id="copy-url" />
+      <button id="dismiss">Done</button>
+    </dialog>
   </body>
 </html>
