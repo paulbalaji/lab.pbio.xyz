@@ -42,7 +42,11 @@
           tabindex="0"
           aria-label="Interactive drawing. Drag or use arrow keys to change the centre."
         ></canvas>
-        <div class="overlay"><span id="seed"></span><span id="status"></span></div>
+        <div class="overlay">
+          <span id="seed"></span>
+          <span id="coords" aria-label="Drawing centre"></span>
+          <span id="status"></span>
+        </div>
         <div class="dock">
           <button id="play">Pause</button>
           <button id="shuffle">Shuffle</button>

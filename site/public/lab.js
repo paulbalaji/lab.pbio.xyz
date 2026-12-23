@@ -102,6 +102,7 @@ function setup() {
     $("sliders").append(wrap);
   });
   paintPalette();
+  showCentre();
   updatePlay();
   redraw();
 }
@@ -297,10 +298,14 @@ $("share").onclick = async () => {
   clearTimeout(toast);
   toast = setTimeout(() => ($("notice").textContent = ""), 3000);
 };
+function showCentre() {
+  $("coords").textContent = `X ${Math.round(x * 100)}%   Y ${Math.round(y * 100)}%`;
+}
 function drag(e) {
   const r = canvas.getBoundingClientRect();
   x = clamp((e.clientX - r.left) / r.width, 0, 1);
   y = clamp((e.clientY - r.top) / r.height, 0, 1);
+  showCentre();
   change();
 }
 canvas.onpointerdown = (e) => {
@@ -315,6 +320,7 @@ canvas.onkeydown = (e) => {
   e.preventDefault();
   x = clamp(x + 0.04 * ((e.key === "ArrowRight") - (e.key === "ArrowLeft")), 0, 1);
   y = clamp(y + 0.04 * ((e.key === "ArrowDown") - (e.key === "ArrowUp")), 0, 1);
+  showCentre();
   change();
 };
 reduced.onchange = (e) => {
